@@ -15,7 +15,7 @@ d :: 3;
 print(d);
 0 :: d;
 print(d);
-print(pop_front(d));
+print(pop_left(d));
 print(pop(d));
 print(d);
 print(len(d));

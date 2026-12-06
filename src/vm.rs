@@ -694,16 +694,16 @@ impl VM {
                 }
             }
         });
-        self.add_native_fn("pop_front", 1, |vm_ref, args| match &args[0] {
+        self.add_native_fn("pop_left", 1, |vm_ref, args| match &args[0] {
             Value::Deque(d) => match d.borrow_mut().pop_front() {
                 Some(value) => value,
                 None => {
-                    vm_ref.runtime_error("Empty deque for pop_front");
+                    vm_ref.runtime_error("Empty deque for pop_left");
                     Value::Null
                 }
             },
             _ => {
-                vm_ref.runtime_error("Expected deque for pop_front");
+                vm_ref.runtime_error("Expected deque for pop_left");
                 Value::Null
             }
         });
