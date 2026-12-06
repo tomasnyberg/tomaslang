@@ -1,0 +1,14 @@
+/*
+// EXPECT MULTI
+true
+false
+true
+true
+false
+// EXPECT MULTI END
+*/
+print("ell" in "hello");
+print("xyz" in "hello");
+print("hello" in "hello");
+print("" in "hello");
+print("hello!" in "hello");

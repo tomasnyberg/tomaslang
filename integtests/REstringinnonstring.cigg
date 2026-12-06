@@ -1,0 +1,2 @@
+// EXPECT ERR Expected string on left side of in op for strings, got array at [line 2] in script\nRuntime error
+[1] in "hello";

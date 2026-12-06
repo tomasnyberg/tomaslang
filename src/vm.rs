@@ -215,6 +215,21 @@ impl Value {
         }
     }
 
+    pub fn type_name(&self) -> &'static str {
+        match self {
+            Value::Number(_) => "number",
+            Value::Bool(_) => "bool",
+            Value::Null => "null",
+            Value::String(_) => "string",
+            Value::Function(_) | Value::NativeFn(_) => "function",
+            Value::Range(_) => "range",
+            Value::Iterable(_) => "iterable",
+            Value::Array(_) => "array",
+            Value::HashMap(_) => "hashmap",
+            Value::ReturnAddress(_) => "return address",
+        }
+    }
+
     pub fn check_index_inbounds<T>(&self, index: &Value, target: &[T]) -> Option<String> {
         let target_type = match self {
             Value::Array(_) => "array",
@@ -999,7 +1014,11 @@ impl VM {
                     "Values in comparison are not comparable (not two strings nor two numbers",
                 );
             }
-            OpCode::BitAnd | OpCode::BitOr | OpCode::BitXor | OpCode::ShiftLeft | OpCode::ShiftRight => {
+            OpCode::BitAnd
+            | OpCode::BitOr
+            | OpCode::BitXor
+            | OpCode::ShiftLeft
+            | OpCode::ShiftRight => {
                 if !a.is_number() || !b.is_number() {
                     self.runtime_error("Expected numbers for bitwise operation");
                     return;
@@ -1389,8 +1408,17 @@ impl VM {
                             let a = a.borrow();
                             a.iter().any(|x| x == &key)
                         }
-                        Value::String(_) => {
-                            todo!();
+                        Value::String(s) => {
+                            let Value::String(needle) = &key else {
+                                self.runtime_error(&format!(
+                                    "Expected string on left side of in op for strings, got {}",
+                                    key.type_name()
+                                ));
+                                return VmResult::RuntimeError;
+                            };
+                            let (s, needle) = (s.borrow(), needle.borrow());
+                            needle.is_empty()
+                                || s.windows(needle.len()).any(|w| w == needle.as_slice())
                         }
                         Value::HashMap(m) => {
                             let m = m.borrow();
