@@ -1301,7 +1301,7 @@ impl VM {
                 }
                 Some(vec)
             }
-            _ => panic!("Expected iterable value, got {:?}", val),
+            _ => None,
         }
     }
 
@@ -1413,13 +1413,17 @@ impl VM {
                     let mut iter: Box<dyn Iterable> = match iter_val {
                         Value::Iterable(iter_box) => iter_box,
                         _ => {
+                            let type_name = iter_val.type_name();
                             if let Some(vec) = self.to_iterable_vec(iter_val) {
                                 Box::new(Iterator {
                                     vec: Rc::new(RefCell::new(vec)),
                                     current: 0,
                                 })
                             } else {
-                                self.runtime_error("Expected an iterable");
+                                self.runtime_error(&format!(
+                                    "Expected an iterable, got {}",
+                                    type_name
+                                ));
                                 return VmResult::RuntimeError;
                             }
                         }

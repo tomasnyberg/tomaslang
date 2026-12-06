@@ -1,0 +1,5 @@
+// EXPECT ERR Expected an iterable, got number at [line 3] in script\nRuntime error
+let xs = [1, 2, 3];
+for i in len(xs) {
+  print(i);
+}
