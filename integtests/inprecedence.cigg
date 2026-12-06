@@ -1,0 +1,21 @@
+/*
+// EXPECT MULTI
+1
+0
+true
+false
+true
+3
+// EXPECT MULTI END
+*/
+let d = {1: 1};
+print(1 in d ? 1 : 0);
+print(2 in d ? 1 : 0);
+print(1 in d and 2 in d == false);
+print(1 in d and 2 in d);
+print(2 in d or 1 in d);
+let counts = {1: 0};
+for i in 0..3 {
+  counts[1] += 1 in d ? 1 : 0;
+}
+print(counts[1]);

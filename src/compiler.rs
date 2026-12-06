@@ -1397,7 +1397,8 @@ impl Compiler {
     }
 
     fn in_op(&mut self) {
-        self.expression();
+        // Bind tighter than 'and'/'or' and the ternary: 'k in d ? 1 : 0' is '(k in d) ? 1 : 0'.
+        self.parse_precedence(Precedence::Comparison.next());
         self.emit_byte(OpCode::In as u8, true);
     }
 
