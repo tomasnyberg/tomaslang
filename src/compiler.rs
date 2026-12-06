@@ -554,7 +554,7 @@ impl Compiler {
                             self.emit_transform(i + 1); // Output words_simple instead.
                         }
                     }
-                    "sort" | "unique" => {
+                    "sort" | "unique" | "reverse" => {
                         self.expression();
                         self.emit_transform(i);
                     }

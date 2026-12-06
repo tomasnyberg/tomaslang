@@ -504,7 +504,24 @@ fn unique(vm: &mut VM) {
     }
 }
 
-pub const TRANSFORMATION_FNS: [TransformationFunction; 7] = [
+fn reverse(vm: &mut VM) {
+    let value = vm.pop();
+    match value {
+        Value::Array(a) => {
+            let result: Vec<_> = a.borrow().iter().rev().cloned().collect();
+            vm.push(Value::Array(Rc::new(RefCell::new(result))));
+        }
+        Value::String(s) => {
+            let result: Vec<char> = s.borrow().iter().rev().cloned().collect();
+            vm.push(Value::String(Rc::new(RefCell::new(result))));
+        }
+        _ => {
+            vm.runtime_error("Expected array or string for reverse");
+        }
+    }
+}
+
+pub const TRANSFORMATION_FNS: [TransformationFunction; 8] = [
     TransformationFunction {
         name: "map",
         function: map,
@@ -533,6 +550,10 @@ pub const TRANSFORMATION_FNS: [TransformationFunction; 7] = [
     TransformationFunction {
         name: "unique",
         function: unique,
+    },
+    TransformationFunction {
+        name: "reverse",
+        function: reverse,
     },
 ];
 

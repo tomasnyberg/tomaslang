@@ -233,6 +233,7 @@ impl Scanner {
             "sort" => Token::new(TokenType::Transformation, lexeme, self.line),
             "takeWhile" => Token::new(TokenType::Transformation, lexeme, self.line),
             "unique" => Token::new(TokenType::Transformation, lexeme, self.line),
+            "reverse" => Token::new(TokenType::Transformation, lexeme, self.line),
             _ => Token::new(TokenType::Identifier, lexeme, self.line),
         }
     }

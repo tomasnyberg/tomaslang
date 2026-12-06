@@ -47,6 +47,7 @@
   - [X] words
   - [X] sort
   - [X] unique
+  - [X] reverse
   - [ ] reduce
   - [ ] take
   - [ ] drop

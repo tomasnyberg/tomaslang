@@ -1,0 +1,12 @@
+/*
+// EXPECT MULTI
+[3, 2, 1]
+cba
+[]
+[6, 4, 2]
+// EXPECT MULTI END
+*/
+print(reverse [1, 2, 3]);
+print(reverse "abc");
+print(reverse []);
+print(reverse map ((x) => x * 2) [1..4]);
