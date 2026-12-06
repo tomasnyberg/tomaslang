@@ -554,6 +554,23 @@ impl Compiler {
                             self.emit_transform(i + 1); // Output words_simple instead.
                         }
                     }
+                    "join" => {
+                        // 'join ", " xs' or 'join delim xs'
+                        let delimiter_type = self.peek(0).token_type;
+                        if delimiter_type == TokenType::String {
+                            self.advance();
+                            self.string();
+                        } else if delimiter_type == TokenType::Identifier {
+                            self.advance();
+                            self.variable();
+                        } else {
+                            self.error_at_current(
+                                "Expected string or identifier as delimiter to join",
+                            );
+                        }
+                        self.expression();
+                        self.emit_transform(i);
+                    }
                     "sort" | "unique" | "reverse" => {
                         self.expression();
                         self.emit_transform(i);

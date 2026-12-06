@@ -1,0 +1,21 @@
+/*
+// EXPECT MULTI
+a, b, c
+abc
+a-b-c
+
+x
+a
+b
+hello world
+// EXPECT MULTI END
+*/
+let xs = ["a", "b", "c"];
+print(join ", " xs);
+print(join "" xs);
+let d = "-";
+print(join d xs);
+print(join "," []);
+print(join "," ["x"]);
+print(join "\n" ["a", "b"]);
+print(join " " words "hello world");

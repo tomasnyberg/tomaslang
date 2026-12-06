@@ -48,6 +48,7 @@
   - [X] sort
   - [X] unique
   - [X] reverse
+  - [X] join
   - [ ] reduce
   - [ ] take
   - [ ] drop

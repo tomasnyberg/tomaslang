@@ -234,6 +234,7 @@ impl Scanner {
             "takeWhile" => Token::new(TokenType::Transformation, lexeme, self.line),
             "unique" => Token::new(TokenType::Transformation, lexeme, self.line),
             "reverse" => Token::new(TokenType::Transformation, lexeme, self.line),
+            "join" => Token::new(TokenType::Transformation, lexeme, self.line),
             _ => Token::new(TokenType::Identifier, lexeme, self.line),
         }
     }

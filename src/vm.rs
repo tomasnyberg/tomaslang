@@ -504,6 +504,31 @@ fn unique(vm: &mut VM) {
     }
 }
 
+fn join(vm: &mut VM) {
+    let array = vm.pop();
+    let delimiter = vm.pop();
+    if !delimiter.is_string() {
+        vm.runtime_error("Expected string as delimiter for join");
+        return;
+    }
+    let delimiter = unescape(&delimiter.as_string());
+    match array {
+        Value::Array(a) => {
+            let array = a.borrow();
+            if !array.iter().all(Value::is_string) {
+                vm.runtime_error("Expected array of strings for join");
+                return;
+            }
+            let parts: Vec<String> = array.iter().map(Value::as_string).collect();
+            let result: Vec<char> = parts.join(&delimiter).chars().collect();
+            vm.push(Value::String(Rc::new(RefCell::new(result))));
+        }
+        _ => {
+            vm.runtime_error("Expected array for join");
+        }
+    }
+}
+
 fn reverse(vm: &mut VM) {
     let value = vm.pop();
     match value {
@@ -521,7 +546,7 @@ fn reverse(vm: &mut VM) {
     }
 }
 
-pub const TRANSFORMATION_FNS: [TransformationFunction; 8] = [
+pub const TRANSFORMATION_FNS: [TransformationFunction; 9] = [
     TransformationFunction {
         name: "map",
         function: map,
@@ -554,6 +579,10 @@ pub const TRANSFORMATION_FNS: [TransformationFunction; 8] = [
     TransformationFunction {
         name: "reverse",
         function: reverse,
+    },
+    TransformationFunction {
+        name: "join",
+        function: join,
     },
 ];
 
