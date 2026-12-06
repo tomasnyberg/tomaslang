@@ -1,6 +1,8 @@
 use std::cmp::Ordering;
 use std::hash::{Hash, Hasher};
-use std::{cell::RefCell, collections::HashMap, collections::HashSet, fmt, rc::Rc};
+use std::{
+    cell::RefCell, collections::HashMap, collections::HashSet, collections::VecDeque, fmt, rc::Rc,
+};
 
 use crate::{
     chunk::Chunk, compiler::Function, compiler::Iterable, compiler::Iterator, compiler::OpCode,
@@ -26,6 +28,7 @@ pub enum Value {
     Range(Range),
     Iterable(Box<dyn Iterable>),
     Array(Rc<RefCell<Vec<Value>>>),
+    Deque(Rc<RefCell<VecDeque<Value>>>),
     HashMap(Rc<RefCell<CiggHashMap>>),
     ReturnAddress(usize),
     NativeFn(NativeFn),
@@ -43,6 +46,7 @@ impl PartialEq for Value {
             (Value::Range(a), Value::Range(b)) => a == b,
             (Value::Iterable(a), Value::Iterable(b)) => a.eq(b),
             (Value::Array(a), Value::Array(b)) => *a.borrow() == *b.borrow(),
+            (Value::Deque(a), Value::Deque(b)) => *a.borrow() == *b.borrow(),
             (Value::HashMap(a), Value::HashMap(b)) => *a.borrow() == *b.borrow(),
             (Value::ReturnAddress(a), Value::ReturnAddress(b)) => a == b,
             (Value::NativeFn(a), Value::NativeFn(b)) => a == b,
@@ -90,7 +94,7 @@ impl Hash for Value {
             Value::Iterable(_) => {
                 unimplemented!()
             }
-            Value::HashMap(_) => {
+            Value::Deque(_) | Value::HashMap(_) => {
                 unimplemented!()
             }
             Value::ReturnAddress(_) => {
@@ -160,6 +164,10 @@ impl Value {
                 result.push(']');
                 result
             }
+            Value::Deque(d) => {
+                let items: Vec<String> = d.borrow().iter().map(Value::as_string).collect();
+                format!("deque[{}]", items.join(", "))
+            }
             Value::HashMap(m) => {
                 let m = m.borrow();
                 let mut result = String::from("{");
@@ -207,6 +215,7 @@ impl Value {
             Value::Range(_) => true,
             Value::Iterable(_) => true,
             Value::Array(a) => !a.borrow().is_empty(),
+            Value::Deque(d) => !d.borrow().is_empty(),
             Value::HashMap(_) => true,
             Value::ReturnAddress(_) => {
                 panic!("Return address should not be possible to evaluate for truth")
@@ -225,26 +234,26 @@ impl Value {
             Value::Range(_) => "range",
             Value::Iterable(_) => "iterable",
             Value::Array(_) => "array",
+            Value::Deque(_) => "deque",
             Value::HashMap(_) => "hashmap",
             Value::ReturnAddress(_) => "return address",
         }
     }
 
-    pub fn check_index_inbounds<T>(&self, index: &Value, target: &[T]) -> Option<String> {
+    pub fn check_index_inbounds(&self, index: &Value, len: usize) -> Option<String> {
         let target_type = match self {
             Value::Array(_) => "array",
             Value::String(_) => "string",
+            Value::Deque(_) => "deque",
             _ => unreachable!(),
         };
         match index {
             Value::Number(n) => {
                 let index = *n as usize;
-                if index >= target.len() {
+                if index >= len {
                     return Some(format!(
                         "Index {} out of bounds for {} (size {})",
-                        index,
-                        target_type,
-                        target.len()
+                        index, target_type, len
                     ));
                 }
                 None
@@ -259,8 +268,9 @@ impl Value {
             return Some("Cannot set with range".to_string());
         }
         match self {
-            Value::Array(a) => self.check_index_inbounds(index, &a.borrow()),
-            Value::String(s) => self.check_index_inbounds(index, &s.borrow()),
+            Value::Array(a) => self.check_index_inbounds(index, a.borrow().len()),
+            Value::String(s) => self.check_index_inbounds(index, s.borrow().len()),
+            Value::Deque(d) => self.check_index_inbounds(index, d.borrow().len()),
             Value::HashMap(m) => {
                 if index.is_range() {
                     return Some("Cannot access hashmap with range".to_string());
@@ -626,6 +636,7 @@ impl VM {
             | Value::Range(_)
             | Value::Iterable(_)
             | Value::HashMap(_)
+            | Value::Deque(_)
             | Value::ReturnAddress(_)
             | Value::NativeFn(_) => false,
         }
@@ -653,8 +664,9 @@ impl VM {
                 Value::Array(a) => Value::Number(a.borrow().len() as f64),
                 Value::String(s) => Value::Number(s.borrow().len() as f64),
                 Value::HashMap(m) => Value::Number(m.borrow().0.len() as f64),
+                Value::Deque(d) => Value::Number(d.borrow().len() as f64),
                 _ => {
-                    vm_ref.runtime_error("Expected array, string or hashmap for len");
+                    vm_ref.runtime_error("Expected array, string, deque or hashmap for len");
                     Value::Null
                 }
             }
@@ -669,10 +681,40 @@ impl VM {
                         Value::Null
                     }
                 },
+                Value::Deque(d) => match d.borrow_mut().pop_back() {
+                    Some(value) => value,
+                    None => {
+                        vm_ref.runtime_error("Empty deque for pop");
+                        Value::Null
+                    }
+                },
                 _ => {
-                    vm_ref.runtime_error("Expected array for pop");
+                    vm_ref.runtime_error("Expected array or deque for pop");
                     Value::Null
                 }
+            }
+        });
+        self.add_native_fn("pop_front", 1, |vm_ref, args| match &args[0] {
+            Value::Deque(d) => match d.borrow_mut().pop_front() {
+                Some(value) => value,
+                None => {
+                    vm_ref.runtime_error("Empty deque for pop_front");
+                    Value::Null
+                }
+            },
+            _ => {
+                vm_ref.runtime_error("Expected deque for pop_front");
+                Value::Null
+            }
+        });
+        self.add_native_fn("deque", 1, |vm_ref, args| match &args[0] {
+            Value::Array(a) => {
+                let items: VecDeque<Value> = a.borrow().iter().cloned().collect();
+                Value::Deque(Rc::new(RefCell::new(items)))
+            }
+            _ => {
+                vm_ref.runtime_error("Expected array for deque");
+                Value::Null
             }
         });
         self.add_native_fn("any", 1, |vm_ref, args| {
@@ -1115,6 +1157,7 @@ impl VM {
     fn index_access(&mut self, target: &Value, index: Value) {
         let result = match target {
             Value::Array(a) => a.borrow()[index.as_number() as usize].clone(),
+            Value::Deque(d) => d.borrow()[index.as_number() as usize].clone(),
             Value::String(s) => {
                 let s = s.borrow();
                 Value::String(Rc::new(RefCell::new(vec![s[index.as_number() as usize]])))
@@ -1154,6 +1197,11 @@ impl VM {
                 let collected = self.collect_from_range(&s, range);
                 Value::String(Rc::new(RefCell::new(collected)))
             }
+            Value::Deque(d) => {
+                let mut d = d.borrow_mut();
+                let collected = self.collect_from_range(d.make_contiguous(), range);
+                Value::Deque(Rc::new(RefCell::new(collected.into())))
+            }
             _ => unreachable!(),
         };
         self.push(result);
@@ -1174,7 +1222,7 @@ impl VM {
             self.pop()
         };
         let target = match reference {
-            Value::Array(_) | Value::String(_) | Value::HashMap(_) => reference,
+            Value::Array(_) | Value::String(_) | Value::HashMap(_) | Value::Deque(_) => reference,
             _ => {
                 self.runtime_error("Attempt to index non-indexable value");
                 return;
@@ -1196,6 +1244,7 @@ impl VM {
             }
             OpCode::AccessSet => match target {
                 Value::Array(a) => a.borrow_mut()[index.as_number() as usize] = value_to_set,
+                Value::Deque(d) => d.borrow_mut()[index.as_number() as usize] = value_to_set,
                 Value::String(s) => {
                     let new_char = match value_to_set {
                         Value::String(ref chars) => {
@@ -1228,6 +1277,7 @@ impl VM {
     fn to_iterable_vec(&self, val: Value) -> Option<Vec<Value>> {
         match val {
             Value::Array(a) => Some(a.borrow().clone()),
+            Value::Deque(d) => Some(d.borrow().iter().cloned().collect()),
             // TODO PERF: String iteration might be slow.
             Value::String(s) => {
                 let chars = s.borrow();
@@ -1390,11 +1440,16 @@ impl VM {
                 OpCode::Extend => {
                     let to_append = self.pop();
                     let target = self.pop();
-                    match target {
-                        Value::Array(a) => a.borrow_mut().push(to_append),
-                        Value::String(a) => a.borrow_mut().extend(to_append.as_string().chars()),
+                    match (target, to_append) {
+                        // `x :: d` pushes to the front of a deque, `d :: x` to the back.
+                        (Value::Deque(d), x) => d.borrow_mut().push_back(x),
+                        (x, Value::Deque(d)) => d.borrow_mut().push_front(x),
+                        (Value::Array(a), to_append) => a.borrow_mut().push(to_append),
+                        (Value::String(a), to_append) => {
+                            a.borrow_mut().extend(to_append.as_string().chars())
+                        }
                         _ => {
-                            self.runtime_error("Expected array or string");
+                            self.runtime_error("Expected array, string or deque");
                             return VmResult::RuntimeError;
                         }
                     }
@@ -1458,6 +1513,7 @@ impl VM {
                             let a = a.borrow();
                             a.iter().any(|x| x == &key)
                         }
+                        Value::Deque(d) => d.borrow().iter().any(|x| x == &key),
                         Value::String(s) => {
                             let Value::String(needle) = &key else {
                                 self.runtime_error(&format!(
@@ -1475,7 +1531,7 @@ impl VM {
                             m.0.contains_key(&key)
                         }
                         _ => {
-                            self.runtime_error("Expected array, string or hashmap to in op");
+                            self.runtime_error("Expected array, deque, string or hashmap to in op");
                             return VmResult::RuntimeError;
                         }
                     };

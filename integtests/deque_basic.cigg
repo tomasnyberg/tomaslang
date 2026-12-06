@@ -1,0 +1,21 @@
+/*
+// EXPECT MULTI
+deque[1, 2]
+deque[1, 2, 3]
+deque[0, 1, 2, 3]
+0
+3
+deque[1, 2]
+2
+// EXPECT MULTI END
+*/
+let d = deque([1, 2]);
+print(d);
+d :: 3;
+print(d);
+0 :: d;
+print(d);
+print(pop_front(d));
+print(pop(d));
+print(d);
+print(len(d));

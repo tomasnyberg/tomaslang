@@ -1,0 +1,3 @@
+// EXPECT ERR Empty deque for pop_front at [line 3] in script\nRuntime error
+let d = deque([]);
+pop_front(d);

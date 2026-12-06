@@ -15,6 +15,7 @@
 - [X] Loops (for, while)
 - [X] functions (with return values and params)
 - [X] Arrays
+- [X] Deques
 - [X] Hashmaps / Sets
   - [X] Support add and subtract
 - [X] Python-like 'in' operator (arrays, strings, hashmaps)

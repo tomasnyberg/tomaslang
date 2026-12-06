@@ -1,0 +1,21 @@
+/*
+// EXPECT MULTI
+visited 1
+visited 2
+visited 3
+visited 4
+// EXPECT MULTI END
+*/
+let neighbors = {1: [2, 3], 2: [4], 3: [4], 4: []};
+let q = deque([1]);
+let seen = {1: true};
+while len(q) > 0 {
+  let cur = pop_front(q);
+  print("visited " + cur);
+  for n in neighbors[cur] {
+    if !(n in seen) {
+      seen[n] = true;
+      q :: n;
+    }
+  }
+}

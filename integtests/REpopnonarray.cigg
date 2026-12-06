@@ -1,2 +1,2 @@
-// EXPECT ERR Expected array for pop at [line 2] in script\nRuntime error
+// EXPECT ERR Expected array or deque for pop at [line 2] in script\nRuntime error
 print(pop(1));
