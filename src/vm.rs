@@ -249,11 +249,16 @@ impl Value {
         };
         match index {
             Value::Number(n) => {
-                let index = *n as usize;
-                if index >= len {
+                // Negative indices count from the end, so the valid range is -len..len
+                let in_bounds = if *n < 0.0 {
+                    (-*n) as usize <= len
+                } else {
+                    (*n as usize) < len
+                };
+                if !in_bounds {
                     return Some(format!(
                         "Index {} out of bounds for {} (size {})",
-                        index, target_type, len
+                        *n as i64, target_type, len
                     ));
                 }
                 None
@@ -1232,6 +1237,19 @@ impl VM {
             self.runtime_error(&error);
             return;
         }
+        // Turn a negative index into the equivalent positive one (-1 is the last element).
+        let index = match (&target, &index) {
+            (Value::Array(a), Value::Number(n)) if *n < 0.0 => {
+                Value::Number(*n + a.borrow().len() as f64)
+            }
+            (Value::String(s), Value::Number(n)) if *n < 0.0 => {
+                Value::Number(*n + s.borrow().len() as f64)
+            }
+            (Value::Deque(d), Value::Number(n)) if *n < 0.0 => {
+                Value::Number(*n + d.borrow().len() as f64)
+            }
+            _ => index,
+        };
         match op {
             OpCode::Access => {
                 match index {

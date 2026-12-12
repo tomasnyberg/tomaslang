@@ -1,0 +1,47 @@
+/*
+// EXPECT MULTI
+3
+2
+1
+c
+9
+[1, 2, 7]
+deque[1, 2, 5]
+3
+neg
+x
+[1, 2, 17]
+deque[1, 2, 10]
+abz
+// EXPECT MULTI END
+*/
+let xs = [1, 2, 3];
+print(xs[-1]);
+print(xs[-2]);
+print(xs[-3]);
+print("abc"[-1]);
+let d = deque([1, 2, 3]);
+d[-1] = 5;
+xs[-1] = 9;
+print(xs[2]);
+xs[-1] = 7;
+print(xs);
+print(d);
+print(deque([1, 2, 3])[-1]);
+
+// Hashmap keys are literal, never counted from the end
+let h = {-1: "neg"};
+print(h[-1]);
+h[-2] = "x";
+print(h[-2]);
+
+// Compound assignment reads and writes through the same index
+xs[-1] += 10;
+print(xs);
+d[-1] *= 2;
+print(d);
+
+// String assignment
+let s = "abc";
+s[-1] = "z";
+print(s);
