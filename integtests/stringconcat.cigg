@@ -1,0 +1,56 @@
+/*
+// EXPECT MULTI
+23890
+x0
+9
+true
+true
+ab1
+1cd
+abab
+true
+32768
+true
+ab
+ba
+32768
+true
+// EXPECT MULTI END
+*/
+// Long accumulation with a variable-width number mixed in each step.
+let s = "";
+for i in 0..5000 {
+  s = s + "x" + i;
+}
+print(len(s));
+print(s[0] + s[1]);
+print(s[-1]);
+
+// Concatenating must not mutate its operands (aliases keep their value).
+let alias = s;
+let longer = s + "!";
+print(len(alias) == 23890 and alias == s);
+print(len(longer) == 23891 and longer[-1] == "!" and longer[0] == "x");
+
+// Mixed operand types and the same string on both sides.
+let t = "ab";
+print("ab" + 1);
+print(1 + "cd");
+print(t + t);
+print("" + true);
+
+// Doubling: 2 * 2^14 chars, compared against a loop-built equivalent.
+let d = "ab";
+for i in 0..14 {
+  d = d + d;
+}
+print(len(d));
+let e = "";
+for i in 0..16384 {
+  e = e + "ab";
+}
+print(d == e);
+print(d[0] + d[1]);
+print(d[-1] + d[-2]);
+print(len(d + e) / 2);
+print(d + e == e + d);

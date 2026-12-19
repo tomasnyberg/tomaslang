@@ -959,10 +959,15 @@ impl VM {
         match op {
             OpCode::Add => {
                 if a.is_string() || b.is_string() {
-                    let mut a = a.as_string();
-                    let b = b.as_string();
-                    a.push_str(&b);
-                    self.push(Value::String(Rc::new(RefCell::new(a.chars().collect()))));
+                    // PERF: copy chars directly; only non-string operands need stringifying.
+                    let mut result: Vec<char> = Vec::new();
+                    for v in [&a, &b] {
+                        match v {
+                            Value::String(s) => result.extend_from_slice(&s.borrow()),
+                            other => result.extend(other.as_string().chars()),
+                        }
+                    }
+                    self.push(Value::String(Rc::new(RefCell::new(result))));
                     return;
                 }
                 if a.is_array() && b.is_array() {
