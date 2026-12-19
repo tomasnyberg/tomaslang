@@ -657,6 +657,14 @@ impl Compiler {
                 self.emit_bytes(get_op as u8, arg);
                 self.emit_semi_local_distance(resolved);
                 self.expression();
+                if operator == TokenType::PlusEqual {
+                    // PERF: drop the variable's own reference (set it to null) so the stack
+                    // holds the only one; Add can then append to a string in place.
+                    self.emit_byte(OpCode::Null as u8, true);
+                    self.emit_bytes(set_op as u8, arg);
+                    self.emit_semi_local_distance(resolved);
+                    self.emit_byte(OpCode::Pop as u8, true);
+                }
                 self.emit_compound_operator(operator);
                 self.emit_bytes(set_op as u8, arg);
                 self.emit_semi_local_distance(resolved);
@@ -1973,6 +1981,11 @@ mod tests {
             0,
             OpCode::Constant as u8,
             1,
+            // Release the variable's reference so Add can append strings in place.
+            OpCode::Null as u8,
+            OpCode::SetLocal as u8,
+            0,
+            OpCode::Pop as u8,
             OpCode::Add as u8,
             OpCode::SetLocal as u8,
             0,

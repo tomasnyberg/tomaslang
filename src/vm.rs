@@ -959,6 +959,18 @@ impl VM {
         match op {
             OpCode::Add => {
                 if a.is_string() || b.is_string() {
+                    // PERF: if `a` is a string nobody else references, append in place.
+                    if let Value::String(rc) = &a {
+                        if Rc::strong_count(rc) == 1 {
+                            let suffix: Vec<char> = match &b {
+                                Value::String(s) => s.borrow().clone(),
+                                other => other.as_string().chars().collect(),
+                            };
+                            rc.borrow_mut().extend(suffix);
+                            self.push(a);
+                            return;
+                        }
+                    }
                     // PERF: copy chars directly; only non-string operands need stringifying.
                     let mut result: Vec<char> = Vec::new();
                     for v in [&a, &b] {
